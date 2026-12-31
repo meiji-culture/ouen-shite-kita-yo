@@ -1,7 +1,7 @@
-<!-- ファイル名: index.html / バージョン: テスト版 v1 / 日付: 2026-12-24 / 内容: 応援してきたよ プロトタイプ（個人情報・安全の表記入り、役員テスト用・端末内集計表示） -->
+<!-- ファイル名: index.html / バージョン: v7 / 日付: 2026-12-24 / 内容: 応援してきたよ プロトタイプ（個人情報・安全の表記入り、集計未実装） -->
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>応援してきたよ テスト版</title>
+<title>応援してきたよ プロトタイプ v7</title>
 <style>
 body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#faf8fd;color:#241a33;margin:0;padding:16px}
 .wrap{max-width:640px;margin:0 auto}
@@ -26,13 +26,13 @@ h2{font-size:19px;line-height:1.4}
 .privacy h2{margin-top:0}
 .privacy li{margin-bottom:8px;line-height:1.6}
 </style></head><body><div class="wrap">
-<div class="stripes"></div><div style="background:#ffd94d;border-radius:12px;padding:12px 14px;font-weight:700;margin:12px 0">🧪 役員テスト版です。12月の残りの期間で試していただくための版です。わからないことがあったら、役員LINEで聞いてください。</div><span class="badge">プロトタイプ v7（おすすめ判断版）</span>
+<div class="stripes"></div><span class="badge">v8（集計つき試行版）</span>
 <h1>一緒に学生へ拍手を送りませんか？</h1>
 <p class="lead">あなたの拍手を、学生たちへ。<br>会員でなくても拍手できます。押さなくても大丈夫です。</p>
 <div class="note">先週の応援に、当てはまる拍手をいくつでもどうぞ。名前は聞きません。<br>よろしければ、あなたに近いものを1つ選んでください。選ばなくても大丈夫です。内訳は公開しません。<div class="chips" id="chips"></div></div>
 <div id="events"></div>
 <section class="record"><h2>あなたの応援の記録</h2><div id="record">まだ拍手はありません。</div><p class="small">ご自分の記録として、ご自分だけに記録が残ります。他の人には見えません。ブラウザのデータを消すと記録も消えます。</p></section>
-<p class="foot">これは試作です。実際には集計されません。拍手の数字は行事ごとには出しません。週の報告では、自己申告の反応数を種類ごとに添えます。人数ではありません。</p>
+<p class="foot">拍手の数字は行事ごとには出しません。週の報告では、自己申告の反応数を種類ごとに添えます。人数ではありません。</p>
 <section class="privacy"><h2>個人情報と安全について</h2><ul>
 <li>名前、連絡先、住所、位置情報は聞きません。ログインもありません。</li>
 <li>ご自分の記録として、ご自分だけに記録が残ります。他の人には見えません。ブラウザのデータを消すと、記録も消えます。</li>
@@ -41,8 +41,8 @@ h2{font-size:19px;line-height:1.4}
 <li>同じ端末では、1つの行事・1つの種類につき1回までです。急に増えた週は、確認が済むまで数字を出しません。</li>
 <li>このページでは、パスワードやお金の情報を聞くことはありません。そのような入力を求める画面が出たら、入力せず閉じてください。</li>
 <li>公式の案内は、元父母の会のファンサイト、めいじ応援ナビ、Instagramからお知らせします。</li>
-</ul><p class="foot">これは試作です。拍手は送信されず、実際には集計されません。本番では、集計の仕組みが残す技術的な記録の有無と保存期間を、開始前にこの欄へ明記します。</p></section>
-<div class="sep">明治大学元父母の会の活動はこちら（試作のためリンクはありません）</div>
+</ul><p class="foot">集計のために残る記録は、日時・行事・拍手の種類・入口（メール／応援ナビ／Instagramなど）・「あなたに近いもの」（選んだ場合だけ）です。名前や連絡先など、個人が分かる情報は残りません。記録は元父母の会のスプレッドシートに保存し、年度の報告が終わったら削除します。</p></section>
+<div class="sep">明治大学元父母の会の活動は、めいじ応援ナビからご覧ください。</div>
 </div>
 <script>
 var EVENTS=[
@@ -57,6 +57,9 @@ var WHO=["元父母の会の会員","現役父母","校友","学生・ご家族"
 var state={selections:{},who:null};
 try{var saved=localStorage.getItem("ouen-prototype-v7");if(saved)state=JSON.parse(saved);}catch(e){}
 function save(){try{localStorage.setItem("ouen-prototype-v7",JSON.stringify(state));}catch(e){}}
+var ENDPOINT="https://script.google.com/macros/s/AKfycbwr2p7rBEBoOxd4PlzKdzE10HskSTHYspq5FZ3okU0VZW9x4RWtrOmaLpUbR98X_8Y/exec"; // 集計用ウェブアプリ（2026-12-31デプロイ）
+var FROM=(function(){var m=location.search.match(/[?&]from=([a-z]+)/);var f=m?m[1]:"other";return ["mail","navi","instagram"].indexOf(f)>=0?f:"other";})();
+function sendClap(ev,type){if(!ENDPOINT)return;try{fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({ev:ev,type:type,from:FROM,who:state.who||""})});}catch(e){}}
 function selOf(id){return state.selections[id]||{};}
 function render(){
  var chips=document.getElementById("chips");chips.innerHTML="";
@@ -78,12 +81,9 @@ function render(){
    return "<li>"+ev.date+" "+ev.title+"（"+labels+"）</li>";}).join("")+"</ul>";}
  document.querySelectorAll("button[data-ev]").forEach(function(b){b.onclick=function(){
   var id=b.getAttribute("data-ev"),type=b.getAttribute("data-type");var cur=state.selections[id]||{};
-  if(cur[type]){delete cur[type];}else{cur[type]=true;}
+  if(cur[type]){delete cur[type];}else{cur[type]=true;sendClap(id,type);}
   if(Object.keys(cur).length){state.selections[id]=cur;}else{delete state.selections[id];}
   save();render();};});
 }
 render();
-</script><div class="privacy"><h2>🧪 テスト確認用</h2>
-<p>この端末で押した拍手の記録（端末内のみ）: <b id="testCount">-</b> 件</p>
-<button type="button" onclick="document.getElementById('testCount').textContent=Object.keys(localStorage).filter(k=>/ouen|hakushu|clap|record/i.test(k)).length">記録を確認する</button>
-<p class="foot">集計の本番の仕組みはまだ入っていません。テストでは、押しやすさと言葉の分かりやすさを確認してください。</p></div><p class="foot">このページはURLで開ける公開ページです。検索で見つかる可能性もありますが、名前や連絡先などの個人情報は聞かず、記録はご自分の端末の中だけに残るため、秘密の情報が漏れることはありません。</p></body></html>
+</script></body></html>
