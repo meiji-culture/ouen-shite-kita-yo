@@ -1,7 +1,7 @@
-<!-- ファイル名: index.html / バージョン: v7 / 日付: 2026-12-24 / 内容: 応援してきたよ プロトタイプ（個人情報・安全の表記入り、集計未実装） -->
+<!-- ファイル名: index.html / バージョン: v9 / 日付: 2026-12-31 / 内容: 応援してきたよ 集計つき試行版（行事一覧は応援カレンダーから自動表示） -->
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>応援してきたよ プロトタイプ v7</title>
+<title>応援してきたよ v9</title>
 <style>
 body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#faf8fd;color:#241a33;margin:0;padding:16px}
 .wrap{max-width:640px;margin:0 auto}
@@ -26,7 +26,7 @@ h2{font-size:19px;line-height:1.4}
 .privacy h2{margin-top:0}
 .privacy li{margin-bottom:8px;line-height:1.6}
 </style></head><body><div class="wrap">
-<div class="stripes"></div><span class="badge">v8（集計つき試行版）</span>
+<div class="stripes"></div><span class="badge">v9（集計つき試行版）</span>
 <h1>一緒に学生へ拍手を送りませんか？</h1>
 <p class="lead">あなたの拍手を、学生たちへ。<br>会員でなくても拍手できます。押さなくても大丈夫です。</p>
 <div class="note">先週の応援に、当てはまる拍手をいくつでもどうぞ。名前は聞きません。<br>よろしければ、あなたに近いものを1つ選んでください。選ばなくても大丈夫です。内訳は公開しません。<div class="chips" id="chips"></div></div>
@@ -46,12 +46,33 @@ h2{font-size:19px;line-height:1.4}
 </div>
 <script>
 var EVENTS=[
- {id:"ouendan-1218",date:"12月18日（金）",kind:"文化",title:"応援団 第74回定期演奏会"},
- {id:"soccer-1219",date:"12月19日（土）",kind:"スポーツ",title:"サッカー部 全日本大学サッカー選手権 決勝"},
- {id:"rugby-1219",date:"12月19日（土）",kind:"スポーツ",title:"ラグビー部 全国大学ラグビー選手権 準々決勝"},
- {id:"rakugo-1219",date:"12月19日（土）",kind:"文化",title:"落語研究会 果菜・狂鶏二人会"},
- {id:"soccer-1221",date:"12月21日（月）",kind:"スポーツ",title:"サッカー部 新人戦"},
- {id:"soccer-1223",date:"12月23日（水）",kind:"スポーツ",title:"サッカー部 新人戦"}];
+ {id:"gantan-kyoho-20270101",date:"1月1日（金）",kind:"スポーツ",title:"競走部 第75回元旦競歩大会"},
+ {id:"newyear-ekiden-20270101",date:"1月1日（金）",kind:"スポーツ",title:"ニューイヤー駅伝 明大出身選手（OB・OG応援）"},
+ {id:"hakone-20270102",date:"1月2日（土）",kind:"スポーツ",title:"東京箱根間往復大学駅伝競走 往路"},
+ {id:"rugby-sf-20270102",date:"1月2日（土）",kind:"スポーツ",title:"ラグビー部 全国大学ラグビー選手権 準決勝"}];
+var FEED_URL="https://script.google.com/macros/s/AKfycbzg3rec1Wl70joEKs5RyuRd4TwpT6EuWBS04vEomlmmtbMDTyDcvqAwdoqlYecTY4Pl/exec";
+function esc(x){return String(x||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function jstToday(){var n=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function fmtDate(ds){var p=ds.split("-").map(Number);var d=new Date(p[0],p[1]-1,p[2]);return p[1]+"月"+p[2]+"日（"+"日月火水木金土"[d.getDay()]+"）";}
+function loadEvents(){
+ fetch(FEED_URL,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
+  var today=jstToday();var from=new Date(today.getTime()-13*86400000);
+  var seen={},list=[];
+  (data.events||[]).forEach(function(r){
+   if(!r.startDate||!r.team||!r.title)return;
+   var p=r.startDate.split("-").map(Number);var d=new Date(p[0],p[1]-1,p[2]);
+   if(d<from||d>today)return;
+   var key=[r.startDate,r.team,r.title].join("|");
+   if(seen[key])return;seen[key]=true;
+   list.push({id:(r.startDate+"-"+r.team+"-"+r.title).slice(0,80),date:fmtDate(r.startDate),kind:"応援",title:r.team+" "+r.title,_d:d.getTime()});
+  });
+  if(list.length){
+   list.sort(function(a,b){return b._d-a._d;});
+   EVENTS=list.slice(0,12);
+   render();
+  }
+ }).catch(function(){/* 取得できないときは上の手書き一覧のまま */});
+}
 var TYPES=[{key:"venue",label:"会場で応援してきた"},{key:"stream",label:"配信で見た"},{key:"sns",label:"SNSで反応した"},{key:"report",label:"Mファンリポートを投稿した"}];
 var WHO=["元父母の会の会員","現役父母","校友","学生・ご家族","Mファン"];
 var state={selections:{},who:null};
@@ -68,7 +89,7 @@ function render(){
   b.onclick=function(){state.who=(state.who===w?null:w);save();render();};chips.appendChild(b);});
  var wrap=document.getElementById("events");wrap.innerHTML="";
  EVENTS.forEach(function(ev){var sel=selOf(ev.id);var card=document.createElement("section");card.className="card";
-  var html='<div><span class="date">'+ev.date+'</span><span class="kind">'+ev.kind+'</span></div><h2>'+ev.title+'</h2><div class="btns">';
+  var html='<div><span class="date">'+esc(ev.date)+'</span><span class="kind">'+esc(ev.kind)+'</span></div><h2>'+esc(ev.title)+'</h2><div class="btns">';
   TYPES.forEach(function(t){var on=!!sel[t.key];
    html+='<button type="button" data-ev="'+ev.id+'" data-type="'+t.key+'" aria-pressed="'+on+'">拍手　'+t.label+(on?"　✓":"")+'</button>';});
   card.innerHTML=html+"</div>";wrap.appendChild(card);});
@@ -78,7 +99,7 @@ function render(){
  if(!chosen.length){rb.textContent="まだ拍手はありません。";}
  else{rb.innerHTML="<p>拍手した行事は "+chosen.length+" 件、反応は "+reactions+" 件です。</p><ul>"+chosen.map(function(ev){
    var labels=TYPES.filter(function(t){return selOf(ev.id)[t.key]}).map(function(t){return t.label}).join("、");
-   return "<li>"+ev.date+" "+ev.title+"（"+labels+"）</li>";}).join("")+"</ul>";}
+   return "<li>"+esc(ev.date)+" "+esc(ev.title)+"（"+labels+"）</li>";}).join("")+"</ul>";}
  document.querySelectorAll("button[data-ev]").forEach(function(b){b.onclick=function(){
   var id=b.getAttribute("data-ev"),type=b.getAttribute("data-type");var cur=state.selections[id]||{};
   if(cur[type]){delete cur[type];}else{cur[type]=true;sendClap(id,type);}
@@ -86,4 +107,5 @@ function render(){
   save();render();};});
 }
 render();
+loadEvents();
 </script></body></html>
